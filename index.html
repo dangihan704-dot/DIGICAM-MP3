@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAVEDUCK 위젯 색상 테마 에디터</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+  :root{
+    --blue-0:#f3f8fe; --blue-1:#eaf3fd; --blue-2:#cfe5fb; --blue-3:#9cc4ef;
+    --blue-4:#6ea7e1; --blue-5:#4f8bd2; --blue-ink:#2f5e96;
+    --gray-1:#f5f7fa; --gray-2:#e7ebf1; --gray-3:#c5ccd8; --gray-4:#9aa3b2;
+    --ink:#39414e; --ink-soft:#717a8a; --line:#aeb7c4;
+    --bevel-light: inset 1px 1px 0 #ffffff;
+    --bevel-dark: inset -1px -1px 0 #c8cfdb;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    font-family:'Galmuri11','DungGeunMo','Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 12% -8%, #eaf3ff, transparent 60%),
+      radial-gradient(800px 480px at 108% 8%, #f2f6ff, transparent 55%),
+      #ffffff;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+
+  /* ===== 상단 타이틀바 ===== */
+  .appbar{
+    display:flex;align-items:center;gap:10px;
+    padding:7px 12px;
+    background:linear-gradient(180deg,#bcd9f6,#7fb0e6 55%,#6ea7e1);
+    color:#fff;border-bottom:1px solid var(--blue-ink);
+    box-shadow:var(--bevel-light),0 2px 6px rgba(50,85,140,.25);
+    position:sticky;top:0;z-index:30;
+  }
+  .appbar .dot{
+    width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,#d4e6fb 55%,#9cc4ef);
+    border:1px solid #4f8bd2;box-shadow:0 1px 0 rgba(255,255,255,.6) inset;
+  }
+  .appbar h1{
+    margin:0;font-size:13px;letter-spacing:1px;font-weight:400;
+    text-shadow:0 1px 1px rgba(40,70,120,.4);
+    display:flex;align-items:center;gap:8px;
+  }
+  .appbar .star{animation:blink 1.3s steps(1) infinite;}
+  .appbar .winbtns{margin-left:auto;display:flex;gap:5px;}
+  .appbar .winbtns span{
+    width:20px;height:18px;display:grid;place-items:center;
+    font-size:11px;color:var(--blue-ink);
+    background:linear-gradient(180deg,#fbfdff,#dce9fa);
+    border:1px solid #4f8bd2;border-radius:3px;
+    box-shadow:var(--bevel-light);
+  }
+
+  /* ===== 레이아웃 ===== */
+  .layout{
+    display:grid;grid-template-columns:392px minmax(0,1fr);
+    gap:16px;padding:16px;align-items:start;
+    max-width:1320px;margin:0 auto;
+  }
+
+  /* ===== 윈도우 패널 공통 ===== */
+  .win{
+    background:#ffffff;border:1px solid var(--line);border-radius:8px;
+    box-shadow:var(--bevel-light),var(--bevel-dark),0 6px 18px rgba(70,95,135,.10);
+    overflow:hidden;
+  }
+  .win + .win{margin-top:14px;}
+  .win__bar{
+    display:flex;align-items:center;gap:8px;
+    padding:5px 10px;font-size:11px;letter-spacing:1px;color:#fff;
+    background:linear-gradient(180deg,#a9cdf2,#6ea7e1);
+    border-bottom:1px solid var(--blue-ink);
+    text-shadow:0 1px 1px rgba(40,70,120,.35);
+  }
+  .win__bar .tag{
+    margin-left:auto;font-size:9px;letter-spacing:2px;color:var(--blue-ink);
+    background:linear-gradient(180deg,#fbfdff,#e3eefb);
+    border:1px solid #6ea7e1;border-radius:10px;padding:1px 9px;
+  }
+  .win__body{padding:14px;}
+
+  .sidebar{min-width:0;}
+
+  /* ===== 컬러 피커 ===== */
+  .picker{
+    border:1px solid var(--gray-3);border-radius:7px;
+    background:linear-gradient(180deg,#fcfdff,#f3f6fb);
+    box-shadow:var(--bevel-light);
+    padding:11px 12px;
+  }
+  .picker + .picker{margin-top:11px;}
+  .picker__head{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+  .picker__no{
+    width:20px;height:20px;flex:none;display:grid;place-items:center;
+    font-size:10px;color:#fff;border-radius:4px;
+    background:linear-gradient(180deg,#8fb8e8,#5f96d4);
+    border:1px solid var(--blue-ink);box-shadow:var(--bevel-light);
+  }
+  .picker__title{font-size:12px;color:var(--ink);}
+  .picker__title small{display:block;font-size:9.5px;color:var(--ink-soft);letter-spacing:0;margin-top:1px;}
+  .picker__row{display:flex;align-items:center;gap:9px;}
+  .colorchip{
+    position:relative;width:46px;height:40px;flex:none;
+    border-radius:6px;border:1px solid var(--gray-4);overflow:hidden;
+    box-shadow:var(--bevel-light),0 1px 3px rgba(60,80,110,.2);
+    cursor:pointer;background:#fff;
+  }
+  .colorchip input[type=color]{
+    position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);
+    border:none;padding:0;cursor:pointer;background:transparent;
+  }
+  .hexwrap{
+    display:flex;align-items:center;gap:0;flex:1;min-width:0;
+    border:1px solid var(--gray-3);border-radius:5px;overflow:hidden;
+    background:#fff;box-shadow:inset 1px 1px 2px rgba(70,90,120,.08);
+  }
+  .hexwrap .hash{padding:0 4px 0 8px;color:var(--ink-soft);font-size:12px;}
+  .hexwrap input[type=text]{
+    flex:1;min-width:0;border:none;outline:none;padding:8px 8px 8px 0;
+    font-family:'Galmuri11',ui-monospace,Menlo,Consolas,monospace;
+    font-size:12px;color:var(--ink);text-transform:uppercase;letter-spacing:.5px;
+    background:transparent;
+  }
+  .swatches{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
+  .swatches button{
+    width:19px;height:19px;border-radius:4px;cursor:pointer;padding:0;
+    border:1px solid rgba(60,80,110,.28);
+    box-shadow:var(--bevel-light);
+  }
+  .swatches button:hover{transform:translateY(-1px);}
+  .swatches button:focus-visible{outline:2px solid var(--blue-5);outline-offset:1px;}
+
+  /* ===== 프리셋 ===== */
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .preset{
+    display:flex;align-items:center;gap:8px;cursor:pointer;
+    padding:7px 9px;border-radius:7px;text-align:left;
+    border:1px solid var(--gray-3);
+    background:linear-gradient(180deg,#fcfdff,#eef3fa);
+    box-shadow:var(--bevel-light);font-size:11px;color:var(--ink);
+  }
+  .preset:hover{border-color:var(--blue-4);background:linear-gradient(180deg,#fff,#e8f1fc);}
+  .preset:active{box-shadow:inset 1px 1px 3px rgba(70,90,120,.2);}
+  .preset .dots{display:flex;gap:-2px;flex:none;}
+  .preset .dots i{
+    width:13px;height:13px;border-radius:50%;display:block;
+    border:1px solid rgba(60,80,110,.3);margin-left:-3px;
+    box-shadow:0 1px 0 rgba(255,255,255,.6) inset;
+  }
+  .preset .dots i:first-child{margin-left:0;}
+
+  /* ===== 버튼 ===== */
+  .actions{display:flex;gap:9px;margin-top:12px;}
+  .btn{
+    flex:1;cursor:pointer;font-family:inherit;font-size:12px;letter-spacing:.5px;
+    padding:9px 12px;border-radius:6px;color:var(--ink);
+    border:1px solid var(--gray-4);
+    background:linear-gradient(180deg,#fcfeff,#e7eef7);
+    box-shadow:var(--bevel-light),0 1px 2px rgba(60,80,110,.15);
+  }
+  .btn:hover{background:linear-gradient(180deg,#fff,#e0eaf6);}
+  .btn:active{box-shadow:inset 1px 1px 3px rgba(70,90,120,.25);transform:translateY(1px);}
+  .btn--blue{
+    color:#fff;border-color:var(--blue-ink);
+    background:linear-gradient(180deg,#8fb8e8,#5b93d6 60%,#4f8bd2);
+    text-shadow:0 1px 1px rgba(40,70,120,.4);
+  }
+  .btn--blue:hover{background:linear-gradient(180deg,#9cc2ed,#5589cf);}
+
+  /* ===== HTML 내보내기 ===== */
+  .export__hint{font-size:10px;color:var(--ink-soft);margin:0 0 8px;line-height:1.6;}
+  .export textarea{
+    width:100%;height:148px;resize:vertical;
+    border:1px solid var(--gray-3);border-radius:6px;
+    background:#fbfcfe;color:#475063;padding:9px;
+    font-family:'Galmuri11',ui-monospace,Menlo,Consolas,monospace;
+    font-size:10.5px;line-height:1.45;
+    box-shadow:inset 1px 1px 3px rgba(70,90,120,.1);
+    white-space:pre;
+  }
+  .export textarea:focus{outline:2px solid var(--blue-3);outline-offset:0;}
+
+  /* ===== 미리보기 ===== */
+  .stage__scroll{
+    padding:22px 14px;
+    background:
+      repeating-linear-gradient(45deg, rgba(156,196,239,.06) 0 10px, transparent 10px 20px),
+      linear-gradient(180deg,#eef5ff,#ffffff 60%);
+    min-height:560px;display:flex;align-items:flex-start;justify-content:center;
+    overflow:auto;
+  }
+  .preview-stage{width:100%;}
+
+  .note{
+    font-size:10px;color:var(--ink-soft);text-align:center;
+    padding:8px 12px;border-top:1px solid var(--gray-2);
+    background:linear-gradient(180deg,#fbfcfe,#f2f6fb);
+  }
+
+  /* 토스트 */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);
+    background:linear-gradient(180deg,#5b93d6,#4f8bd2);color:#fff;
+    padding:9px 18px;border-radius:20px;font-size:12px;letter-spacing:.5px;
+    border:1px solid var(--blue-ink);box-shadow:0 6px 16px rgba(50,85,140,.35);
+    opacity:0;pointer-events:none;transition:.25s;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  @keyframes blink{50%{opacity:0;}}
+  /* 위젯 프리뷰용 애니메이션 (위젯 원본에는 포함되지 않음) */
+  @keyframes flash{0%,100%{opacity:1;}50%{opacity:.45;}}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes fillUp{0%{width:0;}100%{width:100%;}}
+
+  @media (max-width:880px){
+    .layout{grid-template-columns:1fr;}
+    .presets{grid-template-columns:1fr;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <span class="dot"></span>
+  <h1><span class="star">✦</span> CAVEDUCK WIDGET &mdash; 색상 테마 에디터</h1>
+  <div class="winbtns"><span>&minus;</span><span>&#9633;</span><span>&times;</span></div>
+</header>
+
+<main class="layout">
+
+  <!-- ================= 좌측 사이드바 ================= -->
+  <aside class="sidebar">
+
+    <section class="win">
+      <div class="win__bar">🎨 COLOR PICKER<span class="tag">3단 구성</span></div>
+      <div class="win__body">
+
+        <div class="picker" data-key="frame">
+          <div class="picker__head">
+            <span class="picker__no">1</span>
+            <span class="picker__title">기본 컬러<small>외부 프레임 · 본체 실버</small></span>
+          </div>
+          <div class="picker__row">
+            <label class="colorchip"><input type="color" data-color="frame"></label>
+            <div class="hexwrap"><span class="hash">#</span><input type="text" data-hex="frame" maxlength="6" spellcheck="false"></div>
+          </div>
+          <div class="swatches" data-sw="frame"></div>
+        </div>
+
+        <div class="picker" data-key="text">
+          <div class="picker__head">
+            <span class="picker__no">2</span>
+            <span class="picker__title">글자 / 폰트 색상<small>모든 텍스트</small></span>
+          </div>
+          <div class="picker__row">
+            <label class="colorchip"><input type="color" data-color="text"></label>
+            <div class="hexwrap"><span class="hash">#</span><input type="text" data-hex="text" maxlength="6" spellcheck="false"></div>
+          </div>
+          <div class="swatches" data-sw="text"></div>
+        </div>
+
+        <div class="picker" data-key="point">
+          <div class="picker__head">
+            <span class="picker__no">3</span>
+            <span class="picker__title">포인트 색상<small>윈도우 틀 · MP3 · 어두운 부분</small></span>
+          </div>
+          <div class="picker__row">
+            <label class="colorchip"><input type="color" data-color="point"></label>
+            <div class="hexwrap"><span class="hash">#</span><input type="text" data-hex="point" maxlength="6" spellcheck="false"></div>
+          </div>
+          <div class="swatches" data-sw="point"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="win">
+      <div class="win__bar">💿 THEME PRESET<span class="tag">원클릭</span></div>
+      <div class="win__body">
+        <div class="presets" id="presets"></div>
+        <div class="actions">
+          <button class="btn" id="reset">기본값으로 되돌리기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="win export">
+      <div class="win__bar">📄 HTML 내보내기<span class="tag">COPY</span></div>
+      <div class="win__body">
+        <p class="export__hint">아래는 색상이 적용된 위젯 HTML 입니다. ({{ }} 변수와 구조는 원본 그대로 유지) 복사해서 케이브덕에 붙여넣으세요.</p>
+        <textarea id="htmlout" readonly spellcheck="false"></textarea>
+        <div class="actions">
+          <button class="btn btn--blue" id="copy">HTML 복사하기</button>
+        </div>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ================= 우측 미리보기 ================= -->
+  <section class="win stage">
+    <div class="win__bar">🖥️ LIVE PREVIEW<span class="tag">실시간</span></div>
+    <div class="stage__scroll">
+      <div class="preview-stage" id="preview"></div>
+    </div>
+    <div class="note">왼쪽에서 색을 바꾸면 즉시 반영됩니다 · 탭(Home / emoji / noti / Promise / Diary)을 눌러 확인하세요</div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast">복사되었습니다!</div>
+
+<script>
+/* =========================================================
+   1) 위젯 원본 템플릿 (내용·구조·변수 100% 원본 유지, 색상만 치환)
+   ========================================================= */
+const WIDGET = `<div style="display:flex;justify-content:center;padding:16px 6px;font-family:'DungGeunMo','Galmuri11',monospace;color:#2a2c31;">
+  <div style="position:relative;width:560px;max-width:100%;padding:20px 22px 24px;border-radius:28px;border:1px solid #b0b3ba;background:linear-gradient(158deg,#fff,#ffffff 22%,#f4f4f4 60%,#e0e0e0);box-shadow:0 2px 0 #fff inset,0 -3px 9px rgba(120,124,134,.45) inset,0 14px 28px rgba(58,61,70,.35);">
+    <div style="position:absolute;top:10px;left:14px;color:#fff;font-size:15px;text-shadow:0 1px 2px #9a9da4;animation:flash 1.4s ease-in-out infinite;">✦</div>
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px;padding:0 4px;font-size:10px;color:#6f727a;letter-spacing:1px;">
+      <div style="width:28px;height:17px;border-radius:3px;border:1px solid #8a8d95;background:linear-gradient(135deg,#5d606a,#2a2c31);box-shadow:0 1px 0 #fff;">
+      </div>DIGiCAM PHOTO/PLAY <div style="margin-left:auto;border:1px solid #8a8d95;border-radius:16px;padding:3px 12px;background:linear-gradient(180deg,#ffffff,#f4f4f4);letter-spacing:5px;">&#9711;</div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:stretch;">
+      <div style="flex:1;min-width:0;border:2px solid #565963;border-radius:5px;overflow:hidden;background:#e9ebee;box-shadow:0 2px 6px rgba(0,0,0,.35) inset;">
+        <div style="display:flex;align-items:center;padding:4px 9px;background:linear-gradient(180deg,#42444b,#26272c);color:#fff;font-size:10px;letter-spacing:.5px;">DATE {{날}} TIME {{T}}</div>
+        <div style="position:relative;padding-top:25px;background:linear-gradient(180deg,#f4f4f4 0 25px,#ffffff 25px);">
+          <div style="margin:0 8px 8px;padding:3px 8px;background:#fff;border:1px solid #b0b3ba;border-radius:4px;font-size:8.5px;color:#9a9da4;">cave://caveduck</div>
+          <details name="t" open>
+            <summary style="position:absolute;top:3px;left:6px;list-style:none;cursor:pointer;font-size:9.5px;padding:4px 9px;color:#23252b;background:linear-gradient(180deg,#fff,#ffffff);border:1px solid #8a8d95;border-bottom:none;border-radius:6px 6px 0 0;">Home</summary>
+            <div style="display:flex;gap:10px;margin:0 8px 7px;padding:8px;background:#f7f8fa;border:1px solid #cdcfd5;border-radius:5px;max-height:124px;overflow:auto;">
+              <div style="width:64px;height:64px;flex:none;border-radius:50%;border:1px solid #a9abb2;box-shadow:0 2px 4px rgba(0,0,0,.25);background:radial-gradient(circle at 50% 50%,#f1f2f4 0 17%,#c8cad0 17% 21%,transparent 21%),repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0 2px,rgba(140,143,150,.2) 2px 3px),conic-gradient(from 0deg,#eceef1,#fff,#bdbfc6,#fff,#d6d8dd,#fff,#b0b3ba,#fff,#eceef1);animation:spin 4s linear infinite;">
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:4px;font-size:10px;color:#33353b;">
+                <div style="background:linear-gradient(180deg,#fff,#eef0f3);border:1px solid #c0c2c9;border-radius:6px;padding:4px 9px;">관계: {{관}}</div>
+                <div style="display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#fff,#eef0f3);border:1px solid #c0c2c9;border-radius:6px;padding:4px 9px;">호감도<div style="flex:1;height:9px;border:1px solid #b6b9c0;border-radius:5px;background:linear-gradient(90deg,#5d606a 0 {{호}}%,#d6d8dd {{호}}%);">
+                </div>{{호}}</div>
+                <div style="display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#fff,#eef0f3);border:1px solid #c0c2c9;border-radius:6px;padding:4px 9px;">스킨쉽<div style="flex:1;height:9px;border:1px solid #b6b9c0;border-radius:5px;background:linear-gradient(90deg,#5d606a 0 {{스}}%,#d6d8dd {{스}}%);">
+                </div>Lv.{{스}}</div>
+                <div style="background:linear-gradient(180deg,#fff,#eef0f3);border:1px solid #c0c2c9;border-radius:6px;padding:4px 9px;">섹스카운트: {{섹}} 회</div>
+              </div>
+            </div>
+            <div style="margin:0 8px 8px;padding:6px 10px;background:#f7f8fa;border:1px solid #cdcfd5;border-radius:5px;font-size:10px;line-height:1.5;color:#33353b;">◆ PROFILE [{{C}}] {{C생}} / [{{U}}] {{U생}}<br>{{상}}</div>
+          </details>
+          <details name="t">
+            <summary style="position:absolute;top:3px;left:54px;list-style:none;cursor:pointer;font-size:9.5px;padding:4px 9px;color:#23252b;background:linear-gradient(180deg,#fff,#ffffff);border:1px solid #8a8d95;border-bottom:none;border-radius:6px 6px 0 0;">emoji</summary>
+            <div style="display:flex;gap:10px;margin:0 8px 9px;padding:10px;background:#f7f8fa;border:1px solid #cdcfd5;border-radius:5px;max-height:146px;overflow:auto;">
+              <div style="width:90px;flex:none;font-size:11px;text-align:center;line-height:2.1;color:#23252b;background:linear-gradient(180deg,#fff,#ffffff);border:1px solid #b6b9c0;border-radius:6px;padding:4px 2px;">{{C}} {{C카}}<br>{{U}} {{U카}}</div>
+              <div style="flex:1;font-size:10px;line-height:2;color:#33353b;">◆ 속마음 <br> [{{C}}]{{C속}} <br> [{{U}}]{{U속}}<br>◆ 오늘의 채팅 <br> [{{C}}]「{{C채}}」<br> [{{U}}]「{{U채}}」<br>◆ {{C}} TMI {{CT}} &#183; </div>
+            </div>
+          </details>
+          <details name="t">
+            <summary style="position:absolute;top:3px;left:104px;list-style:none;cursor:pointer;font-size:9.5px;padding:4px 9px;color:#23252b;background:linear-gradient(180deg,#fff,#ffffff);border:1px solid #8a8d95;border-bottom:none;border-radius:6px 6px 0 0;">noti</summary>
+            <div style="margin:0 8px 9px;padding:10px;background:#f7f8fa;border:1px solid #cdcfd5;border-radius:5px;max-height:146px;overflow:auto;font-size:10px;line-height:2.2;color:#33353b;">◆ {{C}} 의상 {{C의}} / 상태 {{C상}} / 자세 {{C자}} / 소지품 {{C소}}<br>◆ {{U}} 의상 {{U의}} / 상태 {{U상}} / 자세 {{U자}} / 소지품 {{U소}}</div>
+          </details>
+          <details name="t">
+            <summary style="position:absolute;top:3px;left:146px;list-style:none;cursor:pointer;font-size:9.5px;padding:4px 9px;color:#23252b;background:linear-gradient(180deg,#fff,#ffffff);border:1px solid #8a8d95;border-bottom:none;border-radius:6px 6px 0 0;">Promise</summary>
+            <div style="margin:0 8px 9px;padding:10px;background:#f7f8fa;border:1px solid #cdcfd5;border-radius:5px;max-height:146px;overflow:auto;font-size:10px;line-height:2.1;color:#33353b;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">◆ {{C}} 가이딩 필요도<div style="flex:1;height:9px;border:1px solid #b6b9c0;border-radius:5px;background:linear-gradient(90deg,#5d606a {{C가}}%,#d6d8dd {{C가}}%);">
+              </div>{{C가}}%</div>◆ 상호 약속 1.{{약1}} / 2.{{약2}} / 3.{{약3}}<br>◆ 오늘의 일정 {{시1}} {{일1}} / {{시2}} {{일2}} / {{시3}} {{일3}}</div>
+            </details>
+            <details name="t">
+              <summary style="position:absolute;top:3px;left:206px;list-style:none;cursor:pointer;font-size:9.5px;padding:4px 9px;color:#23252b;background:linear-gradient(180deg,#fff,#ffffff);border:1px solid #8a8d95;border-bottom:none;border-radius:6px 6px 0 0;">Diary</summary>
+              <div style="margin:0 8px 9px;padding:10px;background:#f7f8fa;border:1px solid #cdcfd5;border-radius:5px;max-height:146px;overflow:auto;font-size:10.5px;line-height:1.95;color:#33353b;">◆ {{C}} DIARY {{날}}<br> {{다}} — {{C}}</div>
+            </details>
+          </div>
+          <div style="background:linear-gradient(180deg,#f4f4f4,#e0e0e0);padding:6px 8px 7px;border-top:2px solid #565963;">
+            <div style="display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#eef0f2,#dde0e4);border:1px solid #8a8d95;border-radius:2px;padding:4px 8px;box-shadow:0 1px 2px rgba(0,0,0,.2) inset;">
+              <div style="font-size:21px;color:#23252b;letter-spacing:1px;animation:flash 1.2s ease-in-out infinite;">{{T}}</div>
+              <div style="font-size:8px;color:#3c3e44;line-height:1.5;">KBPS 56 KHZ 22 CO STEREO PLAY</div>
+              <div style="margin-left:auto;font-size:13px;color:#3c3e44;letter-spacing:1px;">&#9601;&#9603;&#9605;&#9607;&#9605;&#9603;&#9601;&#9602;&#9606;&#9604;&#9607;&#9605;</div>
+            </div>
+            <div style="margin-top:5px;text-align:center;font-size:11px;color:#23252b;background:linear-gradient(180deg,#eef0f2,#dde0e4);border:1px solid #8a8d95;border-radius:2px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#9834; {{노}} &#9834;</div>
+            <div style="margin-top:6px;height:9px;overflow:hidden;background:#bdbfc6;border:1px solid #8a8d95;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.2) inset;">
+              <div style="height:100%;background:linear-gradient(90deg,#9a9da4,#565963);animation:fillUp 8s linear infinite;">
+              </div>
+            </div>
+            <div style="margin-top:7px;display:flex;align-items:center;gap:8px;font-size:13px;color:#2a2c31;">
+              <div style="background:linear-gradient(180deg,#ffffff,#f4f4f4);border:1px solid #8a8d95;border-radius:13px;padding:3px 9px;letter-spacing:4px;box-shadow:0 1px 0 #fff inset;">&#9664;&#9664; &#9654; &#10073;&#10073; &#9632; &#9654;&#9654;</div>
+              <div style="font-size:10px;color:#4c4e55;">&#9665;)) &#9472;&#9472;&#9679;&#9472;</div>
+              <div style="margin-left:auto;font-size:8px;letter-spacing:1px;color:#4c4e55;border:1px solid #8a8d95;border-radius:3px;padding:3px 5px;background:linear-gradient(180deg,#fff,#ffffff);">CONFIG</div>
+            </div>
+          </div>
+        </div>
+        <div style="width:124px;flex:none;display:flex;flex-direction:column;align-items:center;gap:9px;font-size:8.5px;color:#5b5e66;text-align:center;">
+          <div style="background:linear-gradient(180deg,#fdfdfd,#f4f4f4);border:1px solid #8a8d95;border-radius:6px;padding:4px 9px;box-shadow:0 2px 3px rgba(0,0,0,.2);line-height:2;">MENU DISPLAY<br>PLAY ZOOM</div>
+          <div style="position:relative;width:104px;height:104px;border-radius:50%;border:1px solid #8a8d95;background:radial-gradient(circle at 50% 50%,#ffffff 0 33%,#f4f4f4 34%);box-shadow:0 3px 6px rgba(0,0,0,.3),0 1px 0 #fff inset;display:flex;align-items:center;justify-content:center;color:#3c3e44;font-size:11px;">
+            <div style="width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#f4f4f4 70%,#e0e0e0);border:1px solid #8a8d95;box-shadow:0 1px 2px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;">OK</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <div style="background:linear-gradient(180deg,#fdfdfd,#f4f4f4);border:1px solid #8a8d95;border-radius:5px;padding:4px 7px;box-shadow:0 2px 3px rgba(0,0,0,.2);">W / T</div>
+            <div style="color:#7a3b3b;background:linear-gradient(180deg,#fdfdfd,#f4f4f4);border:1px solid #8a8d95;border-radius:5px;padding:4px 7px;box-shadow:0 2px 3px rgba(0,0,0,.2);">버리기</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+/* 미리보기용 샘플 값 (복사 결과에는 영향 없음 / {{ }} 원본은 그대로 유지) */
+const DEMO = {
+  "날":"2026.06.23","T":"21:48","관":"연인","호":"78","스":"3","섹":"2",
+  "C":"유진","C생":"08.14","U":"유저","U생":"11.02",
+  "상":"늦은 밤, 함께 영화를 보는 중.",
+  "C카":"🩵","U카":"🩶",
+  "C속":"오늘은 조금 더 곁에 있고 싶어.","U속":"이 시간이 편안하다.",
+  "C채":"이 노래 좋다, 그치?","U채":"응, 분위기 있네.",
+  "CT":"단 음료를 좋아함",
+  "C의":"니트 가디건","C상":"나른함","C자":"소파에 기댐","C소":"코코아 잔",
+  "U의":"후드티","U상":"편안함","U자":"옆에 앉음","U소":"휴대폰",
+  "C가":"20","약1":"주말 데이트","약2":"같이 요리하기","약3":"영화 보기",
+  "시1":"19:00","일1":"저녁 식사","시2":"21:00","일2":"동네 산책","시3":"23:00","일3":"취침",
+  "다":"평범하지만 따뜻한 하루였다. 내일도 이렇게 흘러가길.",
+  "노":"검정치마 - 안녕"
+};
+
+/* =========================================================
+   2) 색상 그룹 정의 (원본 hex → 3개 그룹)
+   ========================================================= */
+const GROUPS = {
+  frame: ["#ffffff","#f4f4f4","#e0e0e0","#b0b3ba","#e9ebee","#f7f8fa","#cdcfd5",
+          "#a9abb2","#f1f2f4","#c8cad0","#eceef1","#bdbfc6","#d6d8dd","#c0c2c9",
+          "#eef0f3","#b6b9c0","#8a8d95","#fdfdfd","#eef0f2","#dde0e4"],
+  text:  ["#2a2c31","#23252b","#33353b","#6f727a","#9a9da4","#3c3e44","#4c4e55","#5b5e66"],
+  point: ["#565963","#42444b","#26272c","#5d606a"]
+};
+const COLOR2GROUP = {};
+for(const g in GROUPS){ GROUPS[g].forEach(h=>COLOR2GROUP[h]=g); }
+
+/* 기본값(되돌리기 기준) = 원본과 시각적으로 동일하게 만드는 앵커 */
+const DEFAULTS = { frame:"#ebebed", text:"#2a2c31", point:"#3c3e45" };
+
+/* =========================================================
+   3) 색 변환 유틸
+   ========================================================= */
+function normHex(h){
+  h=h.replace('#','').toLowerCase();
+  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  return '#'+h;
+}
+function hexToHsl(hex){
+  hex=normHex(hex).slice(1);
+  let r=parseInt(hex.slice(0,2),16)/255,
+      g=parseInt(hex.slice(2,4),16)/255,
+      b=parseInt(hex.slice(4,6),16)/255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b);
+  let h=0,s=0,l=(max+min)/2;
+  if(max!==min){
+    const d=max-min;
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max){
+      case r: h=(g-b)/d+(g<b?6:0); break;
+      case g: h=(b-r)/d+2; break;
+      case b: h=(r-g)/d+4; break;
+    }
+    h/=6;
+  }
+  return {h:h*360, s, l};
+}
+function hslToHex(h,s,l){
+  h=((h%360)+360)%360/360; s=Math.min(1,Math.max(0,s)); l=Math.min(1,Math.max(0,l));
+  let r,g,b;
+  if(s===0){ r=g=b=l; }
+  else{
+    const hue2rgb=(p,q,t)=>{
+      if(t<0)t+=1; if(t>1)t-=1;
+      if(t<1/6)return p+(q-p)*6*t;
+      if(t<1/2)return q;
+      if(t<2/3)return p+(q-p)*(2/3-t)*6;
+      return p;
+    };
+    const q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q;
+    r=hue2rgb(p,q,h+1/3); g=hue2rgb(p,q,h); b=hue2rgb(p,q,h-1/3);
+  }
+  const to=v=>('0'+Math.round(v*255).toString(16)).slice(-2);
+  return '#'+to(r)+to(g)+to(b);
+}
+
+/* 현재 선택값 */
+const picks = {...DEFAULTS};
+/* 그룹별 기준 명도 (앵커의 L) */
+const LREF = {};
+for(const g in DEFAULTS) LREF[g]=hexToHsl(DEFAULTS[g]).l;
+
+/* 한 색상 재계산: 사용자가 고른 색의 H·S + (원본 명도 + 명도 시프트) */
+function recolorOne(origHex, group){
+  const o=hexToHsl(origHex);
+  const u=hexToHsl(picks[group]);
+  const nl=o.l + (u.l - LREF[group]);
+  return hslToHex(u.h, u.s, nl);
+}
+
+/* 위젯 전체 hex 치환 (구조·변수 그대로) */
+const HEX_RE=/#([0-9a-fA-F]{6})(?![0-9a-fA-F])|#([0-9a-fA-F]{3})(?![0-9a-fA-F])/g;
+function recolorWidget(){
+  return WIDGET.replace(HEX_RE, m=>{
+    const key=normHex(m);
+    const grp=COLOR2GROUP[key];
+    return grp ? recolorOne(key,grp) : m;   // 그룹에 없으면 원본 유지(예:버리기 #7a3b3b)
+  });
+}
+
+/* 미리보기용으로 {{ }} 채우기 */
+function fillDemo(html){
+  for(const k in DEMO) html=html.split('{{'+k+'}}').join(DEMO[k]);
+  return html;
+}
+
+/* =========================================================
+   4) 렌더링
+   ========================================================= */
+const $preview=document.getElementById('preview');
+const $htmlout=document.getElementById('htmlout');
+function render(){
+  const colored=recolorWidget();
+  $preview.innerHTML=fillDemo(colored);
+  $htmlout.value=colored;
+}
+
+/* 피커 UI 동기화 */
+function syncInputs(){
+  document.querySelectorAll('[data-color]').forEach(el=>el.value=picks[el.dataset.color]);
+  document.querySelectorAll('[data-hex]').forEach(el=>el.value=picks[el.dataset.hex].replace('#','').toUpperCase());
+  document.querySelectorAll('.colorchip').forEach(c=>{
+    const key=c.querySelector('input').dataset.color;
+    c.style.background=picks[key];
+  });
+}
+function setColor(group,hex){
+  picks[group]=normHex(hex);
+  syncInputs(); render();
+}
+
+/* =========================================================
+   5) 스와치 & 프리셋
+   ========================================================= */
+const SWATCH_SUGGEST={
+  frame:["#ffffff","#ebebed","#d6e9ff","#ffe1ec","#d6f3ea","#e7e0fb","#fdf2d6","#dcdde8"],
+  text :["#2a2c31","#2f3b4d","#5a2f3e","#234b42","#3a2f55","#5a4a2a","#43506b","#5b5e66"],
+  point:["#3c3e45","#4f8bd2","#e487a8","#4cb89c","#9b7fd6","#e0b558","#7f8bd6","#565963"]
+};
+const PRESETS=[
+  {name:"기본 실버",  c:{frame:"#ebebed",text:"#2a2c31",point:"#3c3e45"}},
+  {name:"베이비블루",c:{frame:"#d6e9ff",text:"#2f3b4d",point:"#4f8bd2"}},
+  {name:"사쿠라핑크",c:{frame:"#ffe1ec",text:"#5a2f3e",point:"#e487a8"}},
+  {name:"민트소다",  c:{frame:"#d6f3ea",text:"#234b42",point:"#4cb89c"}},
+  {name:"라벤더",    c:{frame:"#e7e0fb",text:"#3a2f55",point:"#9b7fd6"}},
+  {name:"버터크림",  c:{frame:"#fdf2d6",text:"#5a4a2a",point:"#e0b558"}},
+  {name:"Y2K 사이버",c:{frame:"#dcdde8",text:"#2a2a3a",point:"#7f8bd6"}},
+  {name:"미드나잇",  c:{frame:"#3a3d47",text:"#dfe4ee",point:"#7fa9e6"}}
+];
+
+/* 스와치 생성 */
+for(const g in SWATCH_SUGGEST){
+  const wrap=document.querySelector('[data-sw="'+g+'"]');
+  SWATCH_SUGGEST[g].forEach(hex=>{
+    const b=document.createElement('button');
+    b.type='button'; b.style.background=hex; b.title=hex.toUpperCase();
+    b.addEventListener('click',()=>setColor(g,hex));
+    wrap.appendChild(b);
+  });
+}
+/* 프리셋 생성 */
+const $presets=document.getElementById('presets');
+PRESETS.forEach(p=>{
+  const b=document.createElement('button');
+  b.type='button'; b.className='preset';
+  b.innerHTML='<span class="dots"><i style="background:'+p.c.frame+'"></i>'
+            +'<i style="background:'+p.c.point+'"></i>'
+            +'<i style="background:'+p.c.text+'"></i></span>'
+            +'<span>'+p.name+'</span>';
+  b.addEventListener('click',()=>{ Object.assign(picks,p.c); syncInputs(); render(); });
+  $presets.appendChild(b);
+});
+
+/* =========================================================
+   6) 이벤트
+   ========================================================= */
+document.querySelectorAll('[data-color]').forEach(el=>{
+  el.addEventListener('input',()=>setColor(el.dataset.color,el.value));
+});
+document.querySelectorAll('[data-hex]').forEach(el=>{
+  el.addEventListener('input',()=>{
+    let v=el.value.replace(/[^0-9a-fA-F]/g,'');
+    if(v.length===3||v.length===6) setColor(el.dataset.hex,'#'+v);
+  });
+});
+document.getElementById('reset').addEventListener('click',()=>{
+  Object.assign(picks,DEFAULTS); syncInputs(); render();
+});
+
+/* 복사 */
+const toast=document.getElementById('toast');
+function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),1500); }
+document.getElementById('copy').addEventListener('click',async()=>{
+  try{
+    await navigator.clipboard.writeText($htmlout.value);
+    showToast('HTML이 복사되었습니다!');
+  }catch(e){
+    $htmlout.select(); document.execCommand('copy'); showToast('HTML이 복사되었습니다!');
+  }
+});
+
+/* init */
+syncInputs();
+render();
+</script>
+</body>
+</html>
